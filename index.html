@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14243d">
+  <title>LAW BOOK · 인공지능과 법</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><span class="brand-icon" data-icon="book"></span><strong>LAW BOOK</strong><span class="brand-divider"></span><span class="brand-course">인공지능과 법</span></div>
+    <div class="mast-actions">
+      <span class="semester">국립금오공과대학교 · 2026학년도 2학기</span>
+      <button class="mast-button" id="help" type="button" data-icon="keyboard" aria-label="키보드 단축키" title="키보드 단축키"></button>
+      <button class="mast-button" id="focus" type="button" data-icon="focus" aria-label="집중 모드" aria-pressed="false" title="집중 모드"></button>
+    </div>
+  </header>
+  <section class="search-area" aria-label="통합 검색">
+    <div class="search-heading">
+      <div><h1>강의자료 통합 검색</h1><span class="search-subtitle">시험에 필요한 원문을 바로 찾으세요.</span></div>
+      <span class="status" id="ready" role="status"><i></i>강의자료 불러오는 중</span>
+    </div>
+    <form class="search-form" id="search-form" role="search">
+      <div class="search-field">
+        <span data-icon="search" aria-hidden="true"></span>
+        <input id="query" type="search" placeholder="시험 문제의 핵심 키워드를 입력하세요." aria-label="검색어" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="1000" disabled>
+        <kbd id="search-key">Ctrl K</kbd>
+        <button id="clear" class="icon-button" type="button" data-icon="x" aria-label="검색어 지우기" hidden></button>
+        <div id="suggestions" class="suggestions" role="listbox" aria-label="추천 검색어" hidden></div>
+      </div>
+      <button class="button primary" id="submit" type="submit">검색</button>
+    </form>
+    <div class="search-options">
+      <label class="filter" title="검색 방식"><span data-icon="sliders"></span><select id="mode" aria-label="검색 방식">
+        <option value="basic">기본 검색</option><option value="and">모두 포함 (AND)</option><option value="or">하나 이상 (OR)</option><option value="sentence">문장 검색</option>
+      </select></label>
+      <button class="button filter" id="scope" type="button"><span data-icon="layers"></span><span id="scope-label">전체 자료</span><span data-icon="down"></span></button>
+      <button class="text-button" id="scope-reset" type="button" hidden>전체 자료로 검색</button>
+      <button class="text-button" id="add-term" type="button" hidden>+ 검색어</button>
+      <div id="terms" class="terms" aria-label="검색에 사용된 키워드" hidden></div>
+      <button class="button next-question" id="next-question" type="button"><span data-icon="reset"></span>다음 문제</button>
+    </div>
+  </section>
+  <div class="workspace" id="workspace">
+    <aside class="sidebar" id="sidebar" aria-label="자료 탐색">
+      <div class="side-tabs" role="tablist" aria-label="탐색 탭">
+        <button role="tab" aria-selected="true" id="tab-toc" data-tab="toc" aria-controls="side-list"><span data-icon="list"></span>목차</button>
+        <button role="tab" aria-selected="false" id="tab-results" data-tab="results" aria-controls="side-list"><span data-icon="search"></span>검색 결과</button>
+        <button role="tab" aria-selected="false" id="tab-saved" data-tab="saved" aria-controls="side-list" aria-label="즐겨찾기 및 최근 검색" title="즐겨찾기 및 최근 검색"><span data-icon="star"></span></button>
+      </div>
+      <div class="side-meta"><span id="side-label">강의자료</span><select id="sort" aria-label="검색 결과 정렬" hidden><option value="relevance">관련도순</option><option value="page">자료·페이지순</option><option value="count">등장 횟수순</option></select></div>
+      <div class="side-list" id="side-list" role="tabpanel" aria-labelledby="tab-toc"></div>
+      <div class="side-footer"><span data-icon="shield"></span><span>검색 기록은 이 브라우저에 저장됩니다.</span></div>
+    </aside>
+    <button class="mobile-scrim" id="mobile-scrim" type="button" aria-label="탐색 닫기" hidden></button>
+    <main class="reader" aria-label="원본 페이지 뷰어">
+      <div class="reader-head">
+        <div class="reader-heading">
+          <button class="icon-button" id="sidebar-toggle" data-icon="panel" type="button" aria-label="탐색 열기 또는 닫기" aria-controls="sidebar" aria-expanded="true" title="탐색 열기 또는 닫기"></button>
+          <div><p id="reader-kicker">원본 열람</p><h2 id="reader-title">강의자료 열람</h2></div>
+        </div>
+        <div class="reader-actions">
+          <div class="mode-wrap"><span data-icon="view"></span><select id="view" aria-label="페이지 보기 방식">
+            <option value="all">연속 보기</option><option value="single">한 페이지</option><option value="quick">핵심 위치</option>
+          </select></div>
+          <button class="icon-button" id="fullscreen" type="button" data-icon="expand" aria-label="전체 화면" title="전체 화면"></button>
+          <button class="button origin" id="open-pdf" type="button"><span data-icon="file"></span>원본 PDF</button>
+          <button class="icon-button" id="download-pdf" type="button" data-icon="download" aria-label="원본 PDF 다운로드" title="원본 PDF 다운로드"></button>
+        </div>
+      </div>
+      <div class="reader-tools">
+        <div class="reader-state">
+          <span id="summary" role="status" aria-live="polite"></span><span id="result-pos" hidden></span>
+          <button class="icon-button" id="save-term" type="button" data-icon="star" aria-label="현재 검색어 즐겨찾기" hidden></button>
+        </div>
+        <div class="zoom-tools" aria-label="페이지 확대 도구">
+          <button class="icon-button" id="zoom-out" type="button" data-icon="minus" aria-label="축소"></button>
+          <span id="zoom-value">100%</span>
+          <button class="icon-button" id="zoom-in" type="button" data-icon="plus" aria-label="확대"></button>
+          <select id="fit" aria-label="페이지 맞춤"><option value="width">너비 맞춤</option><option value="page">페이지 맞춤</option><option value="manual" disabled>사용자 배율</option></select>
+        </div>
+      </div>
+      <div class="viewport" id="viewport" tabindex="0" aria-label="원본 페이지 스크롤 영역">
+        <div id="deck" class="deck"></div>
+      </div>
+      <footer class="reader-footer">
+        <div class="page-controls" aria-label="페이지 이동">
+          <button class="icon-button edge-nav" id="first" type="button" data-icon="first" aria-label="처음" title="처음"></button>
+          <button class="icon-button" id="prev" type="button" data-icon="left" aria-label="이전 페이지 또는 결과" title="이전 페이지 또는 결과"></button>
+          <form id="jump" aria-label="통합 페이지 이동"><input id="page-number" type="number" min="1" aria-label="통합 페이지 번호" inputmode="numeric"><span id="page-total"></span></form>
+          <button class="icon-button" id="next" type="button" data-icon="right" aria-label="다음 페이지 또는 결과" title="다음 페이지 또는 결과"></button>
+          <button class="icon-button edge-nav" id="last" type="button" data-icon="last" aria-label="마지막" title="마지막"></button>
+        </div>
+        <div id="hits" class="hit-controls" aria-label="강조 위치 이동" hidden>
+          <button class="icon-button" id="prev-hit" type="button" data-icon="up" aria-label="이전 강조 위치"></button>
+          <span id="hit-pos"></span>
+          <button class="icon-button" id="next-hit" type="button" data-icon="down" aria-label="다음 강조 위치"></button>
+        </div>
+        <span class="footer-label" id="footer-label">통합 페이지</span>
+      </footer>
+    </main>
+  </div>
+  <dialog id="scope-dialog">
+    <form method="dialog">
+      <div class="dialog-title"><h2>검색 범위</h2><button class="icon-button" value="cancel" data-icon="x" aria-label="닫기"></button></div>
+      <div class="dialog-actions"><button type="button" class="text-button" id="scope-all">전체 선택</button><button type="button" class="text-button" id="scope-current">현재 강의자료</button></div>
+      <div class="scope-list" id="scope-list"></div>
+      <div class="dialog-footer"><button class="button" value="cancel">취소</button><button class="button primary" id="scope-apply" value="apply">적용</button></div>
+    </form>
+  </dialog>
+  <dialog id="help-dialog">
+    <form method="dialog">
+      <div class="dialog-title"><h2>키보드 단축키</h2><button class="icon-button" data-icon="x" value="close" aria-label="닫기"></button></div>
+      <dl class="shortcuts">
+        <div><dt>검색창 선택</dt><dd><kbd>Ctrl / Cmd + K</kbd></dd></div>
+        <div><dt>추천 선택 또는 검색 실행</dt><dd><kbd>↑ ↓</kbd> <kbd>Enter</kbd></dd></div>
+        <div><dt>추천 닫기 또는 검색 초기화</dt><dd><kbd>Esc</kbd></dd></div>
+        <div><dt>이전 / 다음 결과</dt><dd><kbd>Alt + ↑ / ↓</kbd></dd></div>
+        <div><dt>다음 강조 위치</dt><dd><kbd>Ctrl / Cmd + Enter</kbd></dd></div>
+        <div><dt>이전 강조 위치</dt><dd><kbd>Ctrl / Cmd + Shift + Enter</kbd></dd></div>
+      </dl>
+    </form>
+  </dialog>
+  <noscript>강의자료 검색을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>
