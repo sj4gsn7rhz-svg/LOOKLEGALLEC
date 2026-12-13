@@ -66,6 +66,7 @@ kbd { font: 11px ui-monospace, monospace; line-height: 1.4; background: #f1f5fa;
 .suggestion:hover, .suggestion[aria-selected=true] { background: var(--blue-quiet); }
 .suggestion small { color: var(--muted); }
 .terms { display: flex; flex-wrap: wrap; gap: 4px; }
+.term-note { align-self: center; padding: 0 3px; color: var(--muted); font-size: 11px; }
 .chip { padding: 4px 8px; border: 1px solid #bac8de; border-radius: 5px; font-size: 11px; background: color-mix(in srgb, var(--mark, #ffe357) 54%, white); }
 .chip[aria-pressed=false] { background: white; color: #67778e; text-decoration: line-through; }
 .workspace { display: flex; min-height: 0; flex: 1; position: relative; }

@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14243d">
   <title>LAW BOOK · 인공지능과 법</title>
+  <meta name="description" content="인공지능과 법 강의자료 14개, 72쪽을 한 번에 검색하고 원문을 확인하는 전자책입니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="LAW BOOK">
+  <meta property="og:title" content="LAW BOOK | 인공지능과 법">
+  <meta property="og:description" content="강의자료 14개, 72쪽 통합 검색. 검색어가 나온 PDF 원문으로 바로 이동합니다.">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./app.js"></script>
 </head>
@@ -25,7 +31,7 @@
     <form class="search-form" id="search-form" role="search">
       <div class="search-field">
         <span data-icon="search" aria-hidden="true"></span>
-        <input id="query" type="search" placeholder="시험 문제의 핵심 키워드를 입력하세요." aria-label="검색어" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="1000" disabled>
+        <input id="query" type="search" placeholder="키워드나 시험 문제를 입력하세요." aria-label="검색어" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" autocomplete="off" spellcheck="false" maxlength="1000" disabled>
         <kbd id="search-key">Ctrl K</kbd>
         <button id="clear" class="icon-button" type="button" data-icon="x" aria-label="검색어 지우기" hidden></button>
         <div id="suggestions" class="suggestions" role="listbox" aria-label="추천 검색어" hidden></div>
@@ -34,7 +40,7 @@
     </form>
     <div class="search-options">
       <label class="filter" title="검색 방식"><span data-icon="sliders"></span><select id="mode" aria-label="검색 방식">
-        <option value="basic">기본 검색</option><option value="and">모두 포함 (AND)</option><option value="or">하나 이상 (OR)</option><option value="sentence">문장 검색</option>
+        <option value="basic">자유 입력</option><option value="and">모두 포함 (AND)</option><option value="or">하나 이상 (OR)</option><option value="sentence">문장 검색</option>
       </select></label>
       <button class="button filter" id="scope" type="button"><span data-icon="layers"></span><span id="scope-label">전체 자료</span><span data-icon="down"></span></button>
       <button class="text-button" id="scope-reset" type="button" hidden>전체 자료로 검색</button>

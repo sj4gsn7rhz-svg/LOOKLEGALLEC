@@ -11,6 +11,29 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
   const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const normalize = value => value.normalize('NFKC').toLowerCase().replace(ignored, '');
   const plain = value => value.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ');
+  const studyWords = `인공지능기본법 인공지능사업자 고영향인공지능 생성형인공지능 영향받는자 학습용데이터 설명가능성
+    투명성 사전규제 사후규제 사전영향평가 위험관리 책임법적규제 연성규제 경성규제 인공지능거버넌스 딥페이크
+    선거운동 선거 정보격차 디지털포용 계약자유 계약구속 계약 체결 위임 대리인 청약 승낙 의사표시 의사능력 행위능력
+    착오 취소 비행기표 환불불가 권리주체 권리능력 자연인 법인 저작권법 저작권 저작물 창작물 2차적저작물 공정이용
+    AI커버곡 커버곡 저작인격권 저작재산권 자연법칙 기술적사상 특허권 특허법 특허 발명자 직무발명 발명 신규성 진보성
+    실용신안 불법행위 과실책임 무과실책임 제조물책임 제조물 설계상결함 공동불법행위 손해배상 인과관계 주의의무
+    자율주행자동차 자율주행 운행지배 운행이익 기술주권 데이터주권 정보주권 데이터리터러시 영업비밀 개인정보보호법
+    정보자기결정권 개인정보 가명정보 가명처리 민감정보 동의 제3자제공 목적외이용 자동화된결정 설명등을요구
+    정당한사유 거부 CCTV 리걸테크 변호사법 법률서비스 법률자문 형사법 알고리즘가격책정 알고리즘담합 동적가격제
+    허브앤스포크형 자율기계형 담합 가격책정 디지털의료제품법 디지털의료기기 디지털의료제품 의료기기 의료과오책임
+    의료사고 추가검사 인가 허가 등록 신고 고지 표시 채용 지원자 불합격 차별 정리해고 해고 배치전환 플랫폼노동
+    근로자성 사용자성 인사평가 노동법 일자리`.trim().split(/\s+/);
+  const conceptLinks = [
+    [/디지털\s*격차|정보\s*접근\s*격차/u, '정보격차'],
+    [/합성\s*(?:영상|동영상)|가짜\s*선거\s*영상/u, '딥페이크'],
+    [/(?:자동으로|자동\s*판단으로).{0,28}(?:탈락|불합격|평가|결정|판단)|완전\s*자동\s*(?:판단|평가|결정)/u, '자동화된결정'],
+    [/(?:채용|지원자).{0,30}탈락/u, '불합격'],
+    [/판단\s*근거|결정\s*이유|이유를\s*(?:알려|설명)|설명\s*(?:을\s*)?(?:요구|요청)|설명\s*받/u, '설명등을요구'],
+    [/거부권|결정을\s*거절|결정을\s*받아들이지/u, '거부'],
+    [/항공권|항공편\s*예약/u, '비행기표'],
+    [/경영상\s*(?:이유|필요).{0,24}해고/u, '정리해고'],
+    [/새로운\s*기술적\s*아이디어/u, '기술적사상']
+  ];
   const choseong = value => Array.from(value, c => {
     const n = c.codePointAt(0) - 0xac00;
     return n >= 0 && n <= 11171 ? initials[Math.floor(n / 588)] : c;
@@ -51,13 +74,22 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
     const {pages, docs, keywords} = data;
     const docMap = new Map(docs.map(doc => [doc.id, {...doc, key: normalize(doc.title)}]));
     const words = keywords.map(label => ({label, key: normalize(label), initial: normalize(choseong(label))}));
+    const sourceLabels = new Map(words.map(w => [w.key,w.label]));
+    const displayLabels = {
+      계약체결:'계약 체결', ai커버곡:'AI 커버곡', 설계상결함:'설계상 결함', 설명등을요구:'설명 등을 요구',
+      정당한사유:'정당한 사유', 제3자제공:'제3자 제공', 목적외이용:'목적 외 이용', 추가검사:'추가 검사',
+      플랫폼노동:'플랫폼 노동', 의료과오책임:'의료과오 책임', cctv:'CCTV'
+    };
+    const wordLabel = key => sourceLabels.get(key) || displayLabels[key] || key;
     const frequencies = new Map();
-    const weight = key => {
+    const frequency = key => {
       if (!frequencies.has(key)) {
-        const frequency = pages.reduce((n,p) => n + Number(p.units.some(u => u.key.includes(key))), 0);
-        frequencies.set(key, 1 + Math.log((pages.length + 1)/(frequency + 1)));
+        frequencies.set(key,pages.reduce((n,p)=>n+Number(p.units.some(u=>u.key.includes(key))),0));
       }
       return frequencies.get(key);
+    };
+    const weight = key => {
+      return 1 + Math.log((pages.length+1)/(frequency(key)+1));
     };
 
     function sentence(value) {
@@ -97,9 +129,56 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
         .slice(0,5).map(w => w.label);
     }
 
+    function flexible(value, scope, sort, disabledTerms = new Set()) {
+      const typed = value.normalize('NFKC');
+      const explicit = /["“”]|\s(?:AND|OR)\s/iu.test(typed);
+      const cleaned = typed.replace(/[?!。！？.]+$/u,'');
+      const pieces = [...new Set(cleaned.split(/[\s,;、]+/u).filter(Boolean).map(normalize))];
+      const listShape = !explicit && pieces.length >= 2 && pieces.length <= 7 &&
+        pieces.every(piece=>/^[\p{L}\p{N}][\p{L}\p{N}·-]*$/u.test(piece)) &&
+        !/(?:나요|까요|인가|는가|습니까|는지|어떻게|무엇|해야|하면|있나|없나)(?:\s|$)|수\s*(?:있|없)/u.test(cleaned);
+      const literalWords = listShape ? pieces.filter(piece=>piece.length>1 && frequency(piece)) : [];
+      const keywordList = listShape && (pieces.length===2 || /[,;、]/u.test(cleaned) || literalWords.length>=pieces.length-1);
+      const query = parse(explicit ? typed : cleaned,
+        !explicit && /[,;、]/u.test(typed) ? 'and' : 'basic');
+      const results = search(query,scope,sort);
+      const literal = {query,results,assisted:false,choices:[]};
+      if (results.length || explicit || (query.mode === 'and' && !keywordList) || !normalize(typed)) return literal;
+
+      const key = normalize(typed);
+      const articles = [...new Set(Array.from(typed.matchAll(
+        /(?:제\s*)?(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*제\s*(\d+)\s*항|\s+(\d+)\s*항)?/gu
+      ), match=>{
+        const article = '제'+match[1]+'조'+(match[2] ? '의'+match[2] : '');
+        const paragraph = match[3] || match[4];
+        const full = paragraph ? article+'제'+paragraph+'항' : article;
+        return paragraph && frequency(full) ? full : article;
+      }))];
+      if (articles.some(article=>!frequency(article))) return literal;
+      const direct = studyWords.map(normalize).filter(word => key.includes(word) && frequency(word));
+      const concepts = conceptLinks.filter(([pattern])=>pattern.test(typed))
+        .map(([,label])=>label).filter(word=>frequency(word));
+      const byLength = [...new Set([...articles,...direct,...(keywordList ? literalWords : []),...concepts])]
+        .sort((a,b)=>b.length-a.length);
+      const keys = [...new Set([...articles,...byLength.filter((word,i)=>!byLength.slice(0,i).some(longer=>longer.includes(word)))])];
+      const choices = keys.slice(0,8).map(word=>({label:wordLabel(word),key:word,linked:!key.includes(word)}));
+      if (!choices.length) return literal;
+      const terms = choices.filter(term=>!disabledTerms.has(term.label));
+      const related = {mode:'related',terms,groups:[],phrase:key,articles:articles.filter(article=>terms.some(t=>t.key===article)),
+        minimum:keywordList ? terms.length : Math.min(2,terms.length)};
+      const uncovered = keywordList && pieces.some(piece=>!choices.some(term=>term.key.includes(piece)) && !frequency(piece));
+      const joint = uncovered ? [] : search(related,scope,sort);
+      if (keywordList && terms.length && !joint.length && (terms.length>1 || uncovered)) {
+        const partial = {...related,mode:'partial',minimum:1};
+        return {query:partial,results:search(partial,scope,sort),assisted:true,choices};
+      }
+      return {query:related,results:joint,assisted:true,choices};
+    }
+
     function search(query, scope, sort = 'relevance') {
       if (!query.terms.length) return [];
       const {terms, groups, mode, phrase} = query;
+      const assisted = mode === 'related' || mode === 'partial';
       const results = [];
       for (const page of pages) {
         if (scope?.size && !scope.has(page.doc)) continue;
@@ -108,6 +187,8 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
         const native = new Set();
         let structure = 0;
         let closest = Infinity;
+        let bestNearby = null;
+        let bestDistance = Infinity;
         let phraseFound = false;
         page.units.forEach((unit, ui) => {
           const onUnit = [];
@@ -133,32 +214,47 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
           });
           onUnit.sort((a,b) => a.i-b.i || a.term-b.term);
           onUnit.forEach((hit,i) => {
-            if (i && hit.term !== onUnit[i-1].term) closest = Math.min(closest, hit.i-onUnit[i-1].i);
+            const previous = onUnit[i-1];
+            if (!previous || hit.term === previous.term) return;
+            const distance = hit.i-previous.i;
+            closest = Math.min(closest,distance);
+            if (assisted && unit.source === 'pdf' && distance < bestDistance) {
+              bestDistance = distance;
+              bestNearby = previous;
+            }
           });
           matches.push(...onUnit);
           if (phrase && unit.key.includes(phrase)) phraseFound = true;
         });
-        const qualifies = set => mode === 'sentence' ? set.size > 0 : groups.some(g => g.every(i => set.has(i)));
+        const qualifies = set => {
+          if (assisted) {
+            return set.size >= query.minimum &&
+              query.articles.every(article => terms.some((term,i)=>term.key===article && set.has(i)));
+          }
+          return mode === 'sentence' ? set.size > 0 : groups.some(g => g.every(i => set.has(i)));
+        };
         if (!qualifies(present)) continue;
         const doc = docMap.get(page.doc);
-        const best = matches.find(m => m.source === 'pdf') || matches[0];
+        const best = bestNearby || matches.find(m => m.source === 'pdf') || matches[0];
         const exact = matches.some(m => m.source === 'pdf' &&
           plain(Array.from(page.units[m.ui].text).slice(m.start,m.end).join('')) === plain(terms[m.term].label));
         const ocrOnly = !qualifies(native);
         const ocrCount = matches.reduce((n,m) => n+Number(m.source === 'ocr'),0);
-        const coverage = terms.reduce((sum,t,i) => sum+(present.has(i) ? (mode === 'sentence' ? weight(t.key) : 1) : 0), 0);
+        const coverage = terms.reduce((sum,t,i) => sum+(present.has(i) ? (mode === 'sentence' || assisted ? weight(t.key) : 1) : 0), 0);
         const title = terms.filter(t => doc.key.includes(t.key)).length;
         const relevance = coverage*14 + (phraseFound ? 22 : 0) + (exact ? 5 : 0) + title*9 +
           Math.min(structure,16) + Math.log2(matches.length+1)*2 + (closest < Infinity ? 7/(1+closest/48) : 0);
-        results.push({page, matches, relevance, ocrOnly, ocrCount, exact, best,
-          kind: ocrOnly ? '이미지 OCR' : exact ? '원문 일치' : '정규화 일치'});
+        const relation = mode === 'partial' ? '일부 단어 일치' : '관련 원문';
+        results.push({page, matches, relevance, ocrOnly, ocrCount, exact, best, covered:present.size,
+          kind: assisted ? (ocrOnly ? relation+' · OCR' : relation) :
+            ocrOnly ? '이미지 OCR' : exact ? '원문 일치' : '정규화 일치'});
       }
       return results.sort((a,b) => Number(a.ocrOnly)-Number(b.ocrOnly) ||
         (sort === 'page' ? 0 : sort === 'count' ? b.matches.length-a.matches.length :
-          Number(b.exact)-Number(a.exact) || b.relevance-a.relevance) ||
+          (assisted ? b.covered-a.covered : Number(b.exact)-Number(a.exact)) || b.relevance-a.relevance) ||
         a.page.n-b.page.n);
     }
-    return {search, suggest, similar, sentence, docMap};
+    return {search, flexible, suggest, similar, sentence, docMap};
   }
 
   function editDistance(a,b) {
@@ -279,7 +375,7 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
     results: [], query: {terms:[]}, scope: new Set(), recent: restoreHistory('recent'),
     saved: restoreHistory('saved'), tab:'toc', index:0, hit:-1, value:'', composing:false,
     candidates:[], suggestIndex:-1, resultView:'all', bookView:'all', fit:'width', zoom:100,
-    sentenceKey:'', sentenceTerms:[], disabledTerms:new Set(), wideOpen:true, mobileOpen:false
+    termInputs:null, termChoices:[], assisted:false, disabledTerms:new Set(), wideOpen:true, mobileOpen:false
   };
   const images = new WeakMap();
   const sheets = new Map();
@@ -351,7 +447,9 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
         fragment.append(el);
       }
     } else if (state.tab === 'results') {
-      $('side-label').textContent = state.value ? `검색된 페이지 ${state.results.length}개` : '검색 결과';
+      $('side-label').textContent = state.assisted ?
+        `${state.query.mode === 'partial' ? '일부 일치' : '관련 원문'} ${state.results.length}쪽` :
+        state.value ? `검색된 페이지 ${state.results.length}개` : '검색 결과';
       if (!state.results.length) fragment.append(text('p',state.value ? '검색 조건에 해당하는 원문이 없습니다.' : '검색어를 입력하면 일치하는 원문 페이지가 표시됩니다.','side-empty'));
       state.results.forEach((item,i) => {
         const page = item.page;
@@ -579,6 +677,10 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
   function emptyPanel() {
     const el = text('section',null,'empty');
     el.append(text('h3','일치하는 페이지가 없습니다'),text('p','검색어를 짧게 입력하거나 오타를 확인해 보세요.'));
+    if (state.assisted && !state.query.terms.length) el.append(text('p','위에서 검색어를 하나 이상 선택하세요.'));
+    if (state.assisted && state.query.terms.length > 1) {
+      el.append(text('p','검색어가 함께 나온 페이지를 찾지 못했습니다. 위에서 일부 검색어를 해제하거나 아래에서 하나씩 검색하세요.'));
+    }
     el.append(text('p','띄어쓰기 차이는 자동으로 처리합니다. 이미지 속 글자는 OCR 인식 상태에 따라 검색되지 않을 수 있습니다.'));
     const actions = text('div',null,'empty-actions');
     if (state.scope.size) actions.append(button('전체 자료로 검색','button',resetScope));
@@ -663,24 +765,29 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
   }
 
   function renderTerms() {
-    const container = $('terms'), sentenceMode = $('mode').value === 'sentence';
-    const terms = sentenceMode ? state.sentenceTerms : state.query.terms.map(t=>t.label);
-    container.hidden = !state.value || (!sentenceMode && terms.length <= 1) || !terms.length;
+    const container = $('terms'), editable = state.assisted || $('mode').value === 'sentence';
+    const terms = editable ? state.termChoices : state.query.terms;
+    container.hidden = !state.value || (!editable && terms.length <= 1) || !terms.length;
     container.replaceChildren();
     if (container.hidden) return;
-    terms.forEach((term,i) => {
-      const chosen = sentenceMode ? !state.disabledTerms.has(term) : true;
+    if (state.assisted) container.append(text('span',
+      state.query.mode === 'partial' ? '일부 단어가 나온 페이지' : '원문에서 찾은 검색어','term-note'));
+    terms.forEach(({label:term, linked},i) => {
+      const chosen = !state.disabledTerms.has(term);
       const chip = button(term,'chip',() => {
-        if (sentenceMode) {
+        if (editable) {
           if (state.disabledTerms.has(term)) state.disabledTerms.delete(term); else state.disabledTerms.add(term);
           runSearch('change');
+          [...container.querySelectorAll('button')].find(el=>el.dataset.term===term)?.focus({preventScroll:true});
         } else {
           $('mode').value='basic'; applyTerm(term);
         }
       });
+      chip.dataset.term = term;
       const activeIndex = state.query.terms.findIndex(t=>t.label === term);
       chip.style.setProperty('--mark',color(activeIndex >= 0 ? activeIndex : i));
-      if (sentenceMode) chip.setAttribute('aria-pressed',String(chosen));
+      if (editable) chip.setAttribute('aria-pressed',String(chosen));
+      if (linked) chip.title='입력과 연결한 강의자료 용어';
       container.append(chip);
     });
   }
@@ -689,16 +796,24 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
     clearTimeout(pendingSearch);
     if (state.composing) return;
     const value = input.value.trim(), mode = $('mode').value;
-    if (mode === 'sentence' && value !== state.sentenceKey) {
-      state.sentenceKey = value; state.sentenceTerms = searcher.sentence(value);
+    const started = performance.now();
+    if (state.termInputs?.value !== value || state.termInputs?.mode !== mode) {
+      state.termInputs = {value,mode};
+      state.termChoices = mode === 'sentence' ? searcher.sentence(value).map(label=>({label})) : [];
       state.disabledTerms.clear();
     }
-    const query = parse(value,mode,state.sentenceTerms.filter(t=>!state.disabledTerms.has(t)));
     const oldValue = state.value;
     state.value = value;
-    state.query = query;
-    const started = performance.now();
-    state.results = searcher.search(query,state.scope,$('sort').value);
+    const sort = $('sort').value;
+    if (mode === 'basic') {
+      const run = searcher.flexible(value,state.scope,sort,state.disabledTerms);
+      Object.assign(state,{query:run.query,results:run.results,assisted:run.assisted,termChoices:run.choices});
+    } else {
+      const selected = state.termChoices.map(t=>t.label).filter(label=>!state.disabledTerms.has(label));
+      state.query = parse(value,mode,selected);
+      state.results = searcher.search(state.query,state.scope,sort);
+      state.assisted = false;
+    }
     const indexed = performance.now();
     state.index = 0;
     state.hit = state.results.length ? result().matches.indexOf(result().best) : -1;
