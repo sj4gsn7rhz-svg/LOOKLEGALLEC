@@ -39,6 +39,18 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
     return n >= 0 && n <= 11171 ? initials[Math.floor(n / 588)] : c;
   }).join('');
 
+  function slashAlternatives(value) {
+    const parts = [];
+    let start = 0;
+    // Keep quoted phrases and full URLs intact.
+    for (const match of value.matchAll(/"[^"]*"|“[^”]*”|https?:\/\/[^\s"“”]+|(\/)/giu)) {
+      if (!match[1]) continue;
+      parts.push(value.slice(start,match.index));
+      start = match.index+1;
+    }
+    return parts.length ? [...parts,value.slice(start)] : null;
+  }
+
   function parse(value, mode, sentenceTerms = []) {
     const terms = [];
     const add = raw => {
@@ -50,6 +62,11 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
       if (old >= 0) return old;
       return terms.push({label, key, quoted: Boolean(quote)}) - 1;
     };
+    const alternatives = slashAlternatives(value.replace(/／/gu,'/'));
+    if (alternatives) {
+      alternatives.forEach(add);
+      return {terms,groups:terms.map((_,i)=>[i]),mode:'or',separator:'slash'};
+    }
     if (mode === 'sentence') {
       return {terms: sentenceTerms.map(label => ({label, key: normalize(label)})), groups: [], mode, phrase: normalize(value)};
     }
@@ -133,17 +150,19 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
       const typed = value.normalize('NFKC');
       const explicit = /["“”]|\s(?:AND|OR)\s/iu.test(typed);
       const cleaned = typed.replace(/[?!。！？.]+$/u,'');
-      const pieces = [...new Set(cleaned.split(/[\s,;、]+/u).filter(Boolean).map(normalize))];
-      const listShape = !explicit && pieces.length >= 2 && pieces.length <= 7 &&
-        pieces.every(piece=>/^[\p{L}\p{N}][\p{L}\p{N}·-]*$/u.test(piece)) &&
-        !/(?:나요|까요|인가|는가|습니까|는지|어떻게|무엇|해야|하면|있나|없나)(?:\s|$)|수\s*(?:있|없)/u.test(cleaned);
-      const literalWords = listShape ? pieces.filter(piece=>piece.length>1 && frequency(piece)) : [];
-      const keywordList = listShape && (pieces.length===2 || /[,;、]/u.test(cleaned) || literalWords.length>=pieces.length-1);
       const query = parse(explicit ? typed : cleaned,
         !explicit && /[,;、]/u.test(typed) ? 'and' : 'basic');
       const results = search(query,scope,sort);
       const literal = {query,results,assisted:false,choices:[]};
-      if (results.length || explicit || (query.mode === 'and' && !keywordList) || !normalize(typed)) return literal;
+      if (results.length || explicit || query.separator === 'slash' || !normalize(typed)) return literal;
+
+      const pieces = [...new Set(cleaned.split(/[\s,;、]+/u).filter(Boolean).map(normalize))];
+      const listShape = pieces.length >= 2 && pieces.length <= 7 &&
+        pieces.every(piece=>/^[\p{L}\p{N}][\p{L}\p{N}·-]*$/u.test(piece)) &&
+        !/(?:나요|까요|인가|는가|습니까|는지|어떻게|무엇|해야|하면|있나|없나)(?:\s|$)|수\s*(?:있|없)/u.test(cleaned);
+      const literalWords = listShape ? pieces.filter(piece=>piece.length>1 && frequency(piece)) : [];
+      const keywordList = listShape && (pieces.length===2 || /[,;、]/u.test(cleaned) || literalWords.length>=pieces.length-1);
+      if (query.mode === 'and' && !keywordList) return literal;
 
       const key = normalize(typed);
       const articles = [...new Set(Array.from(typed.matchAll(
@@ -251,7 +270,7 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
       }
       return results.sort((a,b) => Number(a.ocrOnly)-Number(b.ocrOnly) ||
         (sort === 'page' ? 0 : sort === 'count' ? b.matches.length-a.matches.length :
-          (assisted ? b.covered-a.covered : Number(b.exact)-Number(a.exact)) || b.relevance-a.relevance) ||
+          (assisted || query.separator === 'slash' ? b.covered-a.covered : Number(b.exact)-Number(a.exact)) || b.relevance-a.relevance) ||
         a.page.n-b.page.n);
     }
     return {search, flexible, suggest, similar, sentence, docMap};
@@ -765,13 +784,16 @@ window.LAW_BOOK_MEDIA={"pages":{"02/1.webp":"data:image/webp;base64,UklGRm46AgBX
   }
 
   function renderTerms() {
-    const container = $('terms'), editable = state.assisted || $('mode').value === 'sentence';
+    const container = $('terms');
+    const slashSearch = state.query.separator === 'slash';
+    const editable = state.assisted || (!slashSearch && $('mode').value === 'sentence');
     const terms = editable ? state.termChoices : state.query.terms;
     container.hidden = !state.value || (!editable && terms.length <= 1) || !terms.length;
     container.replaceChildren();
     if (container.hidden) return;
     if (state.assisted) container.append(text('span',
       state.query.mode === 'partial' ? '일부 단어가 나온 페이지' : '원문에서 찾은 검색어','term-note'));
+    if (slashSearch) container.append(text('span','어느 단어든 포함','term-note'));
     terms.forEach(({label:term, linked},i) => {
       const chosen = !state.disabledTerms.has(term);
       const chip = button(term,'chip',() => {
